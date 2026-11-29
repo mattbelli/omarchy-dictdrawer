@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fix the drawer opening invisibly on Omarchy 4.5, whose bar paints its strip inside a full-screen window. The drawer now uses the bar's per-screen thickness, including any notch floor (#1, by Michael van Rooijen).
+
 ## 1.0.0 — 2026-09-08
 
 - Read-only Handy support with automatic/custom database discovery, background imports, post-processing updates, and preservation of edited or retained excerpts.

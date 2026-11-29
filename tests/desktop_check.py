@@ -41,12 +41,16 @@ def monitor(mode, scale):
 def check(state):
     x, y, width, height = (state[k] for k in ("x", "y", "width", "height"))
     assert state["open"], state
+    vx, vy, vw, vh = (state[k] for k in ("viewportX", "viewportY", "viewportW", "viewportH"))
+    assert vw > 0 and vh > 0, state
     assert 0 <= x and 0 <= y and x + width <= state["screenW"] + 1 and y + height <= state["screenH"] + 1, state
+    # `bar` is the painted strip's thickness; the drawer's clip edge must sit
+    # exactly on the strip's inner edge, independent of the gap.
     side, bar = state["side"], state["bar"]
-    if side == "top": assert y >= bar, state
-    if side == "bottom": assert y + height <= state["screenH"] - bar + 1, state
-    if side == "left": assert x >= bar, state
-    if side == "right": assert x + width <= state["screenW"] - bar + 1, state
+    if side == "top": assert y >= bar and vy == bar, state
+    if side == "bottom": assert y + height <= state["screenH"] - bar + 1 and vy + vh == state["screenH"] - bar, state
+    if side == "left": assert x >= bar and vx == bar, state
+    if side == "right": assert x + width <= state["screenW"] - bar + 1 and vx + vw == state["screenW"] - bar, state
     assert state["footerBottom"] <= state["innerHeight"] + 1, state
     assert state["resultsHeight"] >= 0, state
     assert state["searchWidth"] >= state["searchPadding"] + 30, state
@@ -88,7 +92,10 @@ def main():
       searchBusy: searchBusy,
       x: panel.cardOrigin.x, y: panel.cardOrigin.y, width: panel.contentWidth, height: panel.contentHeight,
       screenW: panel.screenW, screenH: panel.screenH, side: panel.barPos,
-      bar: panel.barPos === "top" || panel.barPos === "bottom" ? panel.barH : panel.barW,
+      bar: panel.bar.thickness,
+      viewportX: panel.qaViewportX, viewportY: panel.qaViewportY,
+      viewportW: panel.qaViewportWidth, viewportH: panel.qaViewportHeight,
+      surfaceW: panel.barW, surfaceH: panel.barH,
       footerBottom: footer.y + footer.height, innerHeight: panel.contentHeight - panel.verticalContentInset,
       footerY: footer.y, resultsHeight: resultsArea.height, searchWidth: searchField.width,
       searchPadding: searchField.leftPadding + searchField.rightPadding})
@@ -96,6 +103,7 @@ def main():
 ''', 1))
             drawer = plugin / "DrawerPanel.qml"
             drawer_source = drawer.read_text().replace('WlrLayershell.keyboardFocus: open\n    ? (focusPrimed ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive)\n    : WlrKeyboardFocus.None', 'WlrLayershell.keyboardFocus: WlrKeyboardFocus.None')
+            drawer_source = drawer_source.replace('  id: root\n', '  id: root\n  readonly property real qaViewportX: drawerViewport.x\n  readonly property real qaViewportY: drawerViewport.y\n  readonly property real qaViewportWidth: drawerViewport.width\n  readonly property real qaViewportHeight: drawerViewport.height\n', 1)
             # The production drawer dismisses on clicks on other monitors.
             # Never create those input-catching layers on physical QA outputs.
             drawer_source = drawer_source.replace('model: root.open ? Quickshell.screens : []', 'model: []')
@@ -143,6 +151,24 @@ def main():
                             cases += 1
                     print(f"PASS {mode} at {scale}x: four sides, 24/72px bars, 12/20px fonts", flush=True)
                 monitor("1920x1080", 1)
+                # Omarchy 4.5 paints its strip inside a full-screen surface;
+                # 4.6 returns to strip-sized surfaces. Both may add a notch
+                # floor that only barSizeFor() reports. A drawer using surface
+                # size or barSize as strip thickness clips its content away or
+                # tucks its clip edge under the bar.
+                ipc("notch", 6)
+                for full_screen in (True, False):
+                    ipc("surface", str(full_screen).lower())
+                    for side in ("top", "bottom", "left", "right"):
+                        ipc("setup", side, 38, 14)
+                        time.sleep(0.4)
+                        state = snapshot()
+                        check(state)
+                        covers = state["surfaceW"] == state["screenW"] and state["surfaceH"] == state["screenH"]
+                        assert covers == full_screen, state
+                print("PASS full-screen and strip bar surfaces with a notch floor: drawer clears the strip on all four sides", flush=True)
+                ipc("surface", "false")
+                ipc("notch", 0)
                 ipc("setup", "top", 38, 14)
                 time.sleep(0.4)
                 sizes = []

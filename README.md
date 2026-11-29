@@ -20,7 +20,7 @@ Click the history icon to retrieve words that landed in the wrong window or reus
 
 ## Requirements
 
-Tested with Omarchy **4.0.2**, Quickshell **0.3.1**, Qt **6.11.2**, and Voxtype **1.0.1**. This plugin uses Omarchy's shared `qs.Ui` components; older shell versions have not been validated. `RectangularShadow` requires Qt 6.9 or later.
+Tested with Omarchy **4.0.2** (Quickshell 0.3.1, Qt 6.11.2) and **4.5.0** (Quickshell 0.3.2, Qt 6.12.0), with Voxtype **1.0.1**. This plugin uses Omarchy's shared `qs.Ui` components; older shell versions have not been validated. `RectangularShadow` requires Qt 6.9 or later.
 
 - A running Omarchy Quattro shell on Hyprland/Wayland.
 - Either Voxtype running as the `voxtype.service` **user** service with INFO-level transcription logs, or [Handy](https://github.com/cjpais/Handy) with saved history. Both can be used together. Quiet Voxtype logging cannot be recovered.
